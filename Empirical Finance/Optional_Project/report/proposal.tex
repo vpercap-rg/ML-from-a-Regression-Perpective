@@ -1,0 +1,202 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[authoryear,round]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{setspace}
+\setstretch{1.1}
+\setlength{\parskip}{0.3em}
+
+% Red text: still to do. Remove every \todo before submitting.
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{TODO:} #1}}
+
+\title{Do Factor Strategies Fail When They Are Needed Most?\\[0.2em]
+\large Robust Inference on Sharpe Ratios in Calm and Crisis Periods}
+\author{Vicente P\'erez \quad \todo{Name 2} \quad \todo{Name 3}\\[0.2em]
+\small Empirical Finance, Lund University --- Optional research project}
+\date{\todo{Date}}
+
+\begin{document}
+\maketitle
+
+% ==================================================================
+\section*{Part 1: Research proposal}
+% ==================================================================
+
+\subsection*{1. Research question and contribution}
+
+\textbf{Research question.} Do the risk-adjusted returns of the market, value and momentum
+factors fall significantly during economic crises, once inference accounts for the fat tails
+and volatility clustering of daily returns?
+
+\textbf{Why it matters.} Investors hold factor strategies such as value and momentum partly to
+diversify market risk. Their value as diversifiers depends on how they perform when the market
+is in distress: a strategy whose Sharpe ratio collapses in crises offers little protection
+exactly when it is needed. The answer also matters for asset pricing, since a factor that
+performs badly in bad times should command a risk premium, while one that performs well is a
+hedge.
+
+\textbf{Closest studies.} \citet{daniel2016} show that cross-sectional momentum experiences
+infrequent but severe crashes, concentrated in panic states following market declines, when
+market volatility is high and the market rebounds. \citet{barroso2015} find that the risk of
+momentum varies strongly over time and is predictable, and that scaling the strategy by its
+recent volatility nearly doubles its Sharpe ratio. \citet{moreira2017} extend this to other
+factors: portfolios that take less risk when volatility is high earn higher Sharpe ratios.
+\citet{goulding2023} show that time-series momentum strategies suffer at market turning points.
+Together these studies establish that factor performance depends on the state of the market.
+
+\textbf{Gap and contribution.} These papers document state dependence mainly through
+regressions, volatility-scaled strategies or crash episodes. They do not test directly whether
+the Sharpe ratio of a factor in crisis periods differs significantly from its Sharpe ratio in
+calm periods. Such a test is not trivial: crisis periods are short, returns are fat-tailed, and
+squared returns are strongly autocorrelated, so standard tests of Sharpe ratios
+\citep{jobson1981,memmel2003}, which assume normal i.i.d.\ returns, overstate precision.
+\citet{ledoit2008} propose a studentized block bootstrap that is robust to these features, but
+apply it to compare two strategies over the same period. Our modest extension is to use their
+approach to compare the same strategy across regimes, and to report how large and how precise
+the drop in risk-adjusted performance is for each factor. If the drop is large and precisely
+estimated for momentum but not for value, this tells investors which factors provide
+diversification in crises.
+
+\subsection*{2. Research design}
+
+\textbf{Estimate that answers the question.} For each factor $j$ we estimate the annualised
+Sharpe ratio separately in crisis and calm periods,
+\begin{equation*}
+\widehat{SR}_{j,k} = \sqrt{252}\;\frac{\bar r_{j,k}}{s_{j,k}}, \qquad k \in \{\text{crisis},\ \text{calm}\},
+\end{equation*}
+where $\bar r_{j,k}$ and $s_{j,k}$ are the mean and standard deviation of daily excess returns
+in regime $k$. The key estimate is the difference
+$\hat\Delta_j = \widehat{SR}_{j,\text{crisis}} - \widehat{SR}_{j,\text{calm}}$, with
+$H_0\colon \Delta_j = 0$. A negative and significant $\hat\Delta_j$ means that factor $j$ loses
+risk-adjusted performance in crises.
+
+\textbf{Why the Sharpe ratio.} Value (HML) and momentum (Mom) are zero-cost long--short
+portfolios and the market factor is already an excess return, so the mean return per unit of
+total volatility is the natural measure of what an investor holding the factor earns for the
+risk borne. A factor model benchmark such as CAPM alpha would answer a different question
+(performance relative to the market), which we can report as a secondary result.
+
+\textbf{Regimes.} Our main definition uses the NBER recession indicator \citep{fred_usrec}: a
+day is a crisis day if it falls in a month that the NBER dates as a recession. This dating is
+official, documented and not chosen by us.
+
+\textbf{Inference.} Following \citet{ledoit2008}, we build confidence intervals for $\Delta_j$
+with a studentized circular block bootstrap \citep{kunsch1989,politis1992}. Blocks of
+consecutive days are resampled within each regime separately, which preserves volatility
+clustering within regimes and keeps the number of crisis and calm days fixed. Each bootstrap
+statistic is divided by its own HAC standard error, which makes the interval more accurate
+when returns are fat-tailed. The block length is chosen with the rule of
+\citet{politis2004}. In our earlier project on S\&P~500 volatility \citep{holm2026}, standard
+errors that ignored this dependence were two to three times too small, which motivates the
+choice.
+
+\textbf{Threat to interpretation and check.} Crisis periods are identified after the fact. If
+the regime definition happens to pick periods in which the factors performed badly, the
+difference reflects our dating rather than a property of crises. We check this by repeating
+the analysis with an alternative definition that does not rely on the NBER: five market-stress
+episodes dated from S\&P~500 peaks and troughs (1987, 2000--03, 2007--09, 2020, 2022). If the
+sign and rough size of $\hat\Delta_j$ are similar under both definitions, the result is not an
+artefact of one dating rule. A second check addresses whether a few extreme days drive the
+result: we re-estimate after excluding the 1\% most extreme daily returns.
+
+\subsection*{3. Data and feasibility}
+
+\textbf{Dataset.} Daily factor returns from the Kenneth French Data Library
+\citep{french_library}: ``Fama/French 5 Factors (2x3) [Daily]'' for Mkt-RF and HML
+\citep{fama2015}, and ``Momentum Factor (Mom) [Daily]'' \citep{carhart1997}. Both are free CSV
+downloads. The NBER recession indicator is the monthly series USREC from FRED
+\citep{fred_usrec}.
+
+\textbf{Observation, sample and frequency.} One observation is the daily return, in percent, of
+one factor portfolio. The sample runs from 1 July 1963 to 30 October 2026, 15{,}940 trading days, at daily frequency. Daily data give enough observations to
+estimate Sharpe ratios within short crisis periods.
+
+\textbf{Construction of variables.} Mkt-RF is used as provided (an excess return); HML and Mom
+are long--short returns and need no risk-free adjustment. Returns are converted from percent to
+decimals. Each day is assigned the USREC value of its month, giving a crisis dummy. The
+alternative regime dummy uses the five episode dates above.
+
+\textbf{Restrictions and feasibility.} The NBER recession months in the sample cover 1{,}782
+trading days (11\% of the sample), spread over eight recessions; the shortest (2020) lasts
+two months. Crisis-period estimates will therefore be noisier than calm-period ones, which the
+bootstrap intervals will show. All data are public and the code builds on our existing,
+tested bootstrap pipeline \citep{holm2026}, so the analysis is feasible within the course
+period.
+
+% ==================================================================
+\section*{Part 2: Empirical application}
+% ==================================================================
+
+\subsection*{4. Empirical analysis}
+We implement the main part of the design for the market, value and momentum factors. The
+sample contains 15{,}940 trading days from 1 July 1963 to 30 October 2026, of which 1{,}782 fall
+in NBER recession months (crisis) and 14{,}158 in other months (calm). For each factor we
+compute the annualised Sharpe ratio in each regime and the difference $\hat\Delta$. Confidence
+intervals and $p$-values come from a studentized circular block bootstrap with $B=2{,}000$
+replications, resampling crisis and calm days separately. Standard errors use the delta method
+with a Newey--West estimate of the long-run covariance of returns and squared returns. Block
+lengths from the \citet{politis2004} rule are 77--89 days in the crisis sample and 242--338
+days in the calm sample. For comparison we also compute the naive standard error that assumes
+i.i.d.\ normal returns \citep{lo2002}. Table~\ref{tab:sr} and Figure~\ref{fig:sr} report the
+results. The code extends the bootstrap pipeline of \citet{holm2026}; our own contribution is
+the Sharpe-ratio statistic, its HAC standard error, the studentized test of the regime
+difference and the application to factor returns.
+
+\begin{table}[h]\centering\small
+\caption{Annualised Sharpe ratios in calm and crisis periods, daily data 1963--2026}
+\label{tab:sr}
+\input{tables/tab_sharpe_nber.tex}
+
+\vspace{3pt}\begin{minipage}{0.92\textwidth}\footnotesize
+Crisis: NBER recession months (1{,}782 days); calm: all other days (14{,}158).
+$\hat\Delta=\widehat{SR}_\text{crisis}-\widehat{SR}_\text{calm}$. Confidence intervals and
+$p$-values ($H_0\colon\Delta=0$) from a studentized circular block bootstrap \citep{ledoit2008}
+with blocks resampled within each regime, $B=2{,}000$.
+\end{minipage}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/fig_sharpe_regimes.pdf}
+\caption{Annualised Sharpe ratios by regime with 95\% intervals (HAC standard errors). Left:
+NBER recessions. Right: alternative definition based on five market-stress episodes.}
+\label{fig:sr}
+\end{figure}
+
+\subsection*{5. Interpretation}
+\textbf{Magnitude.} The market factor earns an annualised Sharpe ratio of 0.62 in calm periods
+but $-0.25$ in recessions: an investor who earns about 0.6 units of excess return per unit of
+risk in normal times loses money on a risk-adjusted basis in recessions. The difference of
+$-0.88$ is significant ($p=0.021$). Momentum falls by a similar amount, from 0.72 to $-0.07$
+($\hat\Delta=-0.79$), whereas value is almost unchanged (0.43 against 0.32). Value therefore
+keeps its risk-adjusted return in recessions, while momentum, like the market, does not.
+
+\textbf{Precision.} Crisis periods are short, so the crisis Sharpe ratios are imprecise and the
+intervals for $\hat\Delta$ are wide, about $\pm 0.9$. For momentum the robust interval
+$[-1.72,\ 0.14]$ contains zero ($p=0.10$). A naive test assuming i.i.d.\ normal returns gives
+$[-1.57,\ -0.01]$ and $p=0.047$, and would wrongly suggest a significant drop: accounting for
+fat tails and volatility clustering changes the conclusion. The results are stable across
+fixed block lengths of 5, 20 and 60 days (momentum $p$ between 0.10 and 0.11; market between
+0.021 and 0.027).
+
+\textbf{Robustness and what we cannot conclude.} With the alternative, episode-based regimes
+the market's drop is larger ($\hat\Delta=-1.55$, $p<0.001$), value again shows no drop
+($+0.18$, $p=0.72$) and momentum's drop is smaller and insignificant ($-0.59$, $p=0.23$).
+Excluding the 1\% most extreme days leaves the market result intact ($\hat\Delta=-1.24$,
+$p=0.016$) but removes momentum's drop entirely ($\hat\Delta=-0.01$): momentum's weaker
+performance in recessions comes from a handful of extreme days, consistent with the crashes
+documented by \citet{daniel2016}. We cannot conclude more than this. The sample contains only
+eight recessions; crisis periods are dated after the fact; the market result is partly
+mechanical, since recessions coincide with market declines; and the analysis is descriptive,
+not causal, and ignores transaction costs.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

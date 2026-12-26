@@ -1,0 +1,203 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+% Computer Lab 5 -- Empirical Finance: Models of short-term interest rates
+% Tables and figures come from the EXPORT cell of Computer Lab 5.ipynb
+% (writes report_lab5/tables/*.tex and report_lab5/figures/*.pdf).
+% ------------------------------------------------------------------
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage[section]{placeins}
+
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+\input{tables/values.tex}   % key numbers as macros: \uff, \rhi, \Phigh, ...
+
+\newtcolorbox{discussion}[1]{colback=blue!3,colframe=blue!45!black,boxrule=0.5pt,
+  arc=2pt,fonttitle=\bfseries,title={#1}}
+\newcommand{\todo}[1]{\textcolor{red}{[\,TODO: #1\,]}}
+
+\title{Computer Lab 5: Models of Short-Term Interest Rates}
+\author{Tor Holm, Carl J\"ornell, Vicente P\'erez, Olof Blomstedt Larsson, Edvin \AA strand}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+% ==================================================================
+\section{Purpose and theory}
+% ==================================================================
+The short-term interest rate is uncertain, so it is modelled as a stochastic process with a drift (the expected
+change) and a diffusion term (the random shock). The Merton model has a constant drift and a constant volatility, so the
+rate has no tendency to return to any particular level. The CKLS model adds mean reversion, pulling the rate towards a
+long-run mean $\mu$ at speed $k$, and lets volatility depend on the level of the rate through $\gamma$. We use Monte Carlo
+simulation to generate possible future paths, compare the properties of the two models, study the effect of each CKLS
+parameter, and derive a distribution for the price of a zero-coupon bond.
+
+\begin{align*}
+  \text{CKLS:}\quad   & dr = (\alpha+\beta r)\,dt + \sigma r^{\gamma}\,dZ, \qquad \alpha+\beta r = k(\mu-r),\\
+  \text{Merton:}\quad & dr = \alpha\,dt + \sigma\,dZ .
+\end{align*}
+The CKLS conditional moments are $E[dr\mid r_t]=(\alpha+\beta r_t)\Delta t$ and
+$\operatorname{Var}[dr\mid r_t]=\sigma^2 r_t^{2\gamma}\Delta t$.
+
+% ==================================================================
+\section{Data and estimation approach}
+% ==================================================================
+The parameters (Table~\ref{tab:params}) and 500 standard-normal shocks $u_t$ are taken from the lab data. We simulate
+daily values of the one-month rate in Python (\texttt{Computer Lab 5.ipynb}) with the discrete approximations
+\[
+  r_{t+1}=r_t+(\alpha+\beta r_t)\Delta t+\sigma r_t^{\gamma}\sqrt{\Delta t}\,u_{t+1},
+  \qquad
+  r_{t+1}=r_t+\alpha\Delta t+\sigma\sqrt{\Delta t}\,u_{t+1},
+\]
+with $\Delta t=1/360$ and the same parameters and shocks for both models. For Exercise 3 one CKLS parameter is changed
+at a time, keeping the original shocks. For Exercise 4 we draw 10 new standard-normal series of length 330
+(\texttt{numpy}, fixed seed) and price the bond on day 330 as $P_{330}=1/(1+r_{1,330}/12)$.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Parameter values (annual rates).}
+  \label{tab:params}
+  \small
+  \input{tables/tab_params.tex}
+\end{table}
+
+% ==================================================================
+\section{Results}
+% ==================================================================
+
+\subsection{Exercise 1: simulated paths}
+Driven by the same shocks, the two paths diverge quickly (Figure~\ref{fig:paths}). The Merton rate drifts upward
+with large swings and ends at 13.94\%, while the CKLS rate stays in a narrow band around 7--8\%, pulled towards
+$\mu = 6\%$ and with much smaller daily changes.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig_paths}
+  \caption{Simulated one-month rate, CKLS vs.\ Merton, same shocks. Dashed: $\mu=6\%$. Vertical line: day 53.}
+  \label{fig:paths}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{The large positive shock $u_{53}=\uff$: rates before and after, and the term multiplying $dZ$.}
+  \label{tab:shock}
+  \small
+  \input{tables/tab_shock.tex}
+\end{table}
+
+\FloatBarrier
+\begin{discussion}{Group discussion: Exercise 1}
+After the large positive shock $u_{53} = \uff$, the Merton rate rose by 0.99 percentage points (5.60\% to 6.60\%),
+almost four times as much as the CKLS rate, which rose by 0.26 points (7.09\% to 7.35\%; Table~\ref{tab:shock}). The
+reason is the term multiplying $dZ$: in Merton it is $\sigma = 0.05$, whereas in CKLS it is $\sigma r_t^{\gamma} =
+0.05 \times 0.0709^{0.5} = 0.0133$, because $r_t^{\gamma} < 1$ when the rate is below 100\%. The claim is therefore false:
+with the same $\sigma$ the response to a shock also depends on the level of the rate and on $\gamma$.
+\end{discussion}
+
+\subsection{Exercise 2: means and variances of $\Delta r_t$}
+The mean daily change is negative for CKLS ($-1.11\times10^{-5}$) and positive for Merton ($1.19\times10^{-4}$),
+and the variance of the daily changes is about 14 times larger for Merton ($7.02\times10^{-6}$ vs.\ $5.15\times10^{-7}$;
+Table~\ref{tab:moments}).
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Sample moments of the daily changes over the 500 days. Final rate $=$ initial rate $+\;500\times$ mean.}
+  \label{tab:moments}
+  \small
+  \input{tables/tab_moments.tex}
+\end{table}
+
+\FloatBarrier
+\begin{discussion}{Group discussion: Exercise 2}
+A positive mean does not imply that the rate rose on most days: the CKLS rate rose on 52.2\% of days yet has a
+negative mean change, so a few large decreases outweighed many small increases. What the mean does pin down is the final
+rate, since $r_{500} = r_0 + 500\,\overline{\Delta r}$: Merton's positive mean means it ended above 8\% (at 13.94\%),
+and CKLS's negative mean means it ended below (at 7.44\%). Merton also rose more after $u_{53}$ and has the higher
+variance over the full sample, but a single shock is not enough to judge volatility, because it is one draw whose effect
+depends on the level at that moment, while the variance averages over all 500 days.
+\end{discussion}
+
+\subsection{Exercise 3: changing one CKLS parameter at a time}
+$k$ and $\mu$ act on the drift $k(\mu - r_t)\Delta t$: on day 1, $k = 0.9$ makes the expected change more negative
+($-5.00\times10^{-5}$ vs.\ $-2.78\times10^{-5}$), and $\mu = 10\%$ turns it positive, so the rate drifts up and ends at
+9.52\% (Table~\ref{tab:scenarios}). $\sigma$ and $\gamma$ act on the variance $\sigma^2 r_t^{2\gamma}\Delta t$: with
+$r_t < 1$, $\gamma = 0$ raises the day-1 variance more than tenfold and gives a much rougher path, $\gamma = 2$ makes it
+almost zero so the path is nearly a smooth decline towards $\mu$, and $\sigma = 0.10$ quadruples it
+(Figure~\ref{fig:scenarios}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig_scenarios}
+  \caption{CKLS: original path (grey) and the path with one parameter changed (blue), same shocks.}
+  \label{fig:scenarios}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Conditional moments on day 1 ($r_0=8\%$) and sample moments over the 500 days, by scenario.}
+  \label{tab:scenarios}
+  \footnotesize\setlength{\tabcolsep}{4pt}
+  \input{tables/tab_scenarios.tex}
+\end{table}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Original vs.\ $\sigma=0.10$ on day \dayS, where the two paths differ most: rate and conditional moments of
+           the next day's change.}
+  \label{tab:sigmaday}
+  \small
+  \input{tables/tab_sigma_day.tex}
+\end{table}
+
+\FloatBarrier
+\begin{discussion}{Group discussion: Exercise 3}
+% DRAFT of the "how we reached it" part: adapt to what actually happened in your group.
+One member argued that $\sigma$ cannot affect the expected change because it does not appear in $E[dr]$, and on day 1,
+with both rates at 8\%, this holds: the expected change is the same ($-2.78\times10^{-5}$) and only the variance changes,
+from $5.56\times10^{-7}$ to $2.22\times10^{-6}$. Another member then checked day \dayS{} in Table~\ref{tab:sigmaday},
+where the rates have separated (7.09\% vs.\ 6.34\%) and the expected changes differ ($-1.51\times10^{-5}$ vs.\
+$-4.76\times10^{-6}$). We concluded that $\sigma$ affects the expected change indirectly: it changes the path of $r_t$,
+and the drift depends on $r_t$.
+\end{discussion}
+
+\subsection{Exercise 4: bond price on day 330}
+Across the 10 scenarios the one-month rate on day 330 ranges from 5.24\% to 8.43\% (mean 6.75\%), with most paths
+drifting down towards $\mu = 6\%$ (Figure~\ref{fig:bond}), while the bond price only ranges from 0.99303 to 0.99565 mkr
+(Table~\ref{tab:bond}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig_bond_paths}
+  \caption{Ten simulated CKLS paths of the one-month rate, day 0 to 330. Dashed: $\mu=6\%$.}
+  \label{fig:bond}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Simulated one-month rate on day 330 and the price of the zero-coupon bond (face value 1 mkr, maturity day 360).}
+  \label{tab:bond}
+  \small
+  \input{tables/tab_bond.tex}
+\end{table}
+
+\FloatBarrier
+\begin{discussion}{Group discussion: Exercise 4}
+The highest rate on day 330 is \rhi\% (scenario \shi) and the lowest \rlo\% (scenario \slo), giving prices of
+\Phigh{} and \Plow{} mkr. The prices are close because only one month remains to maturity, so a difference of about
+3.2 percentage points in the annual rate changes the price by only about $3.2\%/12 \approx 0.27\%$. If the bond matured on
+day 390, two months would remain on day 330, so the one-month rate would no longer be enough: we would need the
+two-month rate on day 330 (or a model of how the one-month rate evolves over the second month).
+\end{discussion}
+
+
+
+\end{document}

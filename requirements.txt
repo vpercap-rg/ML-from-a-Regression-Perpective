@@ -12,3 +12,4 @@ openpyxl
 plotly
 kaleido>=1.0.0
 jinja2
+yfinance

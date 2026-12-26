@@ -1,0 +1,20 @@
+# Course material and raw downloads (not part of the public repo)
+OptionalResearchProject.pdf
+*.zip
+/USREC.csv
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+
+# LaTeX build files
+report/*.aux
+report/*.log
+report/*.out
+report/*.bbl
+report/*.blg
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz

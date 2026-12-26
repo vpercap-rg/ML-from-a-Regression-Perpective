@@ -1,0 +1,176 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+% Computer Lab 2 -- Empirical Finance: Time-varying volatility
+% Tables and figures come from the EXPORT cell of Computer Lab 2.ipynb
+% (writes report_lab2/tables/*.tex and report_lab2/figures/*.pdf).
+% ------------------------------------------------------------------
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage[section]{placeins}   % keeps floats inside their section
+
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+\input{tables/values.tex}   % key numbers as macros: \alphaG, \betaG, \gammaT, \LRtgarch, ...
+
+\newtcolorbox{discussion}[1]{colback=blue!3,colframe=blue!45!black,boxrule=0.5pt,
+  arc=2pt,fonttitle=\bfseries,title={#1}}
+\newcommand{\todo}[1]{\textcolor{red}{[\,TODO: #1\,]}}
+
+\title{Computer Lab 2: Time-Varying Volatility}
+\author{\todo{Names}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+% ==================================================================
+\section{Purpose and theory}
+% ==================================================================
+\todo{3--4 sentences: why model the conditional variance; volatility clustering (squared returns are
+predictable although returns are nearly unpredictable, Ljung--Box $Q(10)$ = \Qsq{} for $r_t^2$ vs.\ \Qr{} for $r_t$);
+what ARCH, GARCH and TGARCH add; what the leverage effect is.}
+
+The mean model is $r_t = \mu + \eta_t$ with $\eta_t \mid \Omega_{t-1} \sim N(0,\sigma_t^2)$ and
+\begin{align*}
+  \text{ARCH(1):}\quad   & \sigma_t^2 = \omega + \alpha\eta_{t-1}^2,\\
+  \text{GARCH(1,1):}\quad & \sigma_t^2 = \omega + \alpha\eta_{t-1}^2 + \beta\sigma_{t-1}^2,\\
+  \text{TGARCH(1,1):}\quad & \sigma_t^2 = \omega + \alpha\eta_{t-1}^2 + \gamma\eta_{t-1}^2 I(\eta_{t-1}<0) + \beta\sigma_{t-1}^2 .
+\end{align*}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig_returns}
+  \caption{Weekly S\&P 500 log returns, 1989--2013 ($T=\T$). Calm and turbulent periods cluster.}
+  \label{fig:returns}
+\end{figure}
+
+% ==================================================================
+\section{Data and estimation approach}
+% ==================================================================
+Weekly closing values of the S\&P 500 index from 1988-12-30 to 2013-01-25 give $T=\T$ log returns
+$r_t=\ln P_t-\ln P_{t-1}$. All parameters are estimated by maximum likelihood in Python
+(\texttt{Computer Lab 2.ipynb}):
+\begin{itemize}
+  \item $\sigma_t^2$ is built recursively from the variance equation, starting from $\sigma_1^2=\widehat{\text{Var}}(r_t)$;
+        under stationarity the influence of this starting value dies out at rate $\beta^{t-1}$.
+  \item We minimize $-\ln L = -\sum_t\big[-\tfrac12\ln(2\pi)-\tfrac12\ln\sigma_t^2-\eta_t^2/(2\sigma_t^2)\big]$ with
+        L-BFGS-B under $\omega>0$ and $\alpha,\beta,\gamma\in[0,1]$, from the lab's initial values
+        ($\mu=0$, $\omega=0.001$, $\alpha=\beta=\gamma=0.1$), followed by a Nelder--Mead refinement.
+        For TGARCH a second start at the GARCH estimates with $\gamma=0$ confirms the same maximum.
+  \item Standard errors are the square roots of the diagonal of the inverse numerical Hessian of $-\ln L$
+        (inverse observed information matrix).
+\end{itemize}
+\todo{Optional: one sentence on validation, e.g.\ estimates agree with the \texttt{arch} Python package.}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Maximum likelihood estimates, standard errors in parentheses. Persistence is $\alpha+\beta+\gamma/2$;
+           half-life $=\ln 0.5/\ln(\text{persistence})$.}
+  \label{tab:estimates}
+  \small
+  \input{tables/tab_estimates.tex}
+\end{table}
+
+% ==================================================================
+\section{Results}
+% ==================================================================
+
+\subsection{ARCH(1)}
+\todo{2--3 sentences on Table~\ref{tab:estimates} and Figure~\ref{fig:arch}: $\hat\alpha=\alphaA$; spikes
+are short-lived (half-life \hlA{} weeks).}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig_arch}
+  \caption{ARCH(1): conditional variance $\hat\sigma_t^2$ (top) and return surprise $\hat\eta_t=r_t-\hat\mu$ (bottom).}
+  \label{fig:arch}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{The five largest ARCH(1) variance spikes and the return surprise of the previous week that drove them.}
+  \label{tab:spikes}
+  \small
+  \input{tables/tab_spikes.tex}
+\end{table}
+
+\begin{discussion}{Group discussion 1: What does a spike in the ARCH variance tell us?}
+\todo{2--3 sentences. Pick a spike (Table~\ref{tab:spikes}), give its date and the date and value of the surprise
+that drove it; respond to ``the spike tells us that the index fell that week''.}
+\end{discussion}
+
+\FloatBarrier
+\subsection{GARCH(1,1)}
+\todo{2--3 sentences: $\hat\alpha=\alphaG$, $\hat\beta=\betaG$, persistence \persG{}, half-life \hlG{} weeks;
+comparison with ARCH (Figures~\ref{fig:garch}--\ref{fig:compare}); LR test in Table~\ref{tab:tests}.}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig_garch}
+  \caption{GARCH(1,1): conditional variance (top) and return surprise (bottom).}
+  \label{fig:garch}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig_compare}\\[4pt]
+  \begin{minipage}{0.495\linewidth}\includegraphics[width=\linewidth]{fig_compare_2008}\end{minipage}\hfill
+  \begin{minipage}{0.48\linewidth}\small\input{tables/tab_window.tex}\end{minipage}
+  \caption{ARCH(1) vs.\ GARCH(1,1) conditional variance: full sample (top), autumn 2008 (bottom left) and
+           week by week after the largest ARCH spike (bottom right).}
+  \label{fig:compare}
+\end{figure}
+
+\begin{discussion}{Group discussion 2: Which variance falls back faster after the spike?}
+\todo{2--3 sentences. Follow the episode in Figure~\ref{fig:compare}; cite both fitted variances for one later week;
+name the term in the GARCH equation that explains the difference.}
+\end{discussion}
+
+\FloatBarrier
+\subsection{TGARCH(1,1) and the leverage effect}
+\todo{2--3 sentences: $\hat\gamma=\gammaT$ ($z=\zgamma$); a negative surprise raises next week's variance by
+$(\hat\alpha+\hat\gamma)\eta^2$ vs.\ $\hat\alpha\eta^2$ for a positive one, about \badgood{} times more
+(Figure~\ref{fig:nic}); LR test against GARCH ($LR=\LRtgarch$, Table~\ref{tab:tests}).}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Tests between nested models. $LR = 2(\ln L_{\text{larger}}-\ln L_{\text{smaller}})$.
+           Because $\beta\ge0$ and $\gamma\ge0$, the restrictions lie on the boundary and the $\chi^2_1$
+           $p$-values are conservative.}
+  \label{tab:tests}
+  \small
+  \input{tables/tab_tests.tex}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.65\linewidth]{fig_nic}
+  \caption{News impact curve: next week's variance as a function of this week's surprise, with the current
+           variance at its long-run level.}
+  \label{fig:nic}
+\end{figure}
+
+\begin{discussion}{Group discussion 3: Do good and bad news move volatility equally?}
+\todo{2--3 sentences. Same starting variance, surprise $+\eta$ vs.\ $-\eta$: which leaves next week's variance higher?
+Use the fitted coefficients; is the difference statistically significant (Table~\ref{tab:tests})?}
+\end{discussion}
+
+% ==================================================================
+\section*{Record of group discussion}
+% ==================================================================
+\todo{2--3 sentences for the whole lab: an interpretation you considered, the result you checked, what you concluded.}
+
+% ==================================================================
+\section*{Use of AI}
+% ==================================================================
+\todo{If required: what AI helped with and how you checked it.}
+
+\end{document}

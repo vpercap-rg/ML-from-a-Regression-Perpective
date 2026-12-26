@@ -1,0 +1,145 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+% Computer Lab 3 -- Empirical Finance: Performance measures and the CAPM
+% Tables and figures come from the EXPORT cell of Computer Lab 3.ipynb
+% (writes report_lab3/tables/*.tex and report_lab3/figures/*.pdf).
+% ------------------------------------------------------------------
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage[section]{placeins}
+
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+\input{tables/values.tex}   % key numbers as macros: \LR, \pLR, \SRfive, \alphafive, \alphabest, ...
+
+\newtcolorbox{discussion}[1]{colback=blue!3,colframe=blue!45!black,boxrule=0.5pt,
+  arc=2pt,fonttitle=\bfseries,title={#1}}
+\newcommand{\todo}[1]{\textcolor{red}{[\,TODO: #1\,]}}
+
+\title{Computer Lab 3: Performance Measures and the Unconditional CAPM}
+\author{\todo{Names}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+% ==================================================================
+\section{Purpose and theory}
+% ==================================================================
+\todo{3--4 sentences: why risk-adjust performance; what the CAPM implies ($E[Z_i]=\beta_i E[Z_m]$, so $\alpha_i=0$);
+why the four measures can differ (total vs.\ systematic vs.\ idiosyncratic risk; cash vs.\ CAPM benchmark).}
+
+\begin{center}\small
+\begin{tabular}{llll}
+\toprule
+Measure & Formula & Risk measure & Benchmark \\
+\midrule
+Sharpe ratio & $\bar Z_i/s(Z_i)$ & total volatility & cash (risk-free rate) \\
+Treynor index & $\bar Z_i/\beta_i$ & systematic risk $\beta_i$ & security market line \\
+Jensen's alpha & $\alpha_i$ in $Z_{it}=\alpha_i+\beta_i Z_{mt}+\varepsilon_{it}$ & -- & CAPM return for $\beta_i$ \\
+Information ratio & $\alpha_i/\sigma_{\varepsilon i}$ & idiosyncratic risk & CAPM return for $\beta_i$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ==================================================================
+\section{Data and estimation approach}
+% ==================================================================
+Monthly continuously compounded excess returns for five portfolios and a broad stock index,
+February 1992 to July 2008 ($T=\T$). All calculations are in Python (\texttt{Computer Lab 3.ipynb}).
+\begin{itemize}
+  \item \textbf{Performance measures.} Means and standard deviations (with $T-1$), OLS slope $\hat\beta_i$ and
+        intercept $\hat\alpha_i$ of $Z_{it}$ on $Z_{mt}$, and the regression standard error $\hat\sigma_{\varepsilon i}$
+        (divisor $T-2$). Yearly Sharpe ratio: $\sqrt{12}\times$ monthly.
+  \item \textbf{CAPM test.} The five equations are estimated jointly by maximum likelihood under multivariate normality,
+        $\ln L_t=-\tfrac N2\ln(2\pi)-\tfrac12\ln|\Sigma|-\tfrac12\varepsilon_t'\Sigma^{-1}\varepsilon_t$ with
+        $\Sigma=\tfrac1T\sum_t\varepsilon_t\varepsilon_t'$, by numerically minimizing $-\ln L$ (BFGS) from
+        $\alpha_i=0$, $\beta_i=1$: once freely (unrestricted, $\ln L$) and once with all $\alpha_i=0$ (restricted, $\ln L^*$).
+        $LR=-2(\ln L^*-\ln L)\sim\chi^2(N)$ under $H_0$: $\alpha_1=\dots=\alpha_5=0$.
+\end{itemize}
+\todo{Optional: one sentence on checks, e.g.\ the ML estimates equal the closed-form OLS estimates, and the LR
+statistic equals $T(\ln|\hat\Sigma^*|-\ln|\hat\Sigma|)$.}
+
+% ==================================================================
+\section{Results}
+% ==================================================================
+
+\subsection{Performance evaluation (Exercise 1)}
+\todo{2--4 sentences on Table~\ref{tab:perf}, Table~\ref{tab:ranks} and Figure~\ref{fig:sml}: which portfolio ranks first,
+whether the rankings agree, how the portfolios compare with the market.}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Performance measures, monthly unless stated. $t(\hat\alpha)$ is the OLS $t$-statistic for $H_0$: $\alpha_i=0$.
+           Market row: the benchmark (its Treynor index equals its mean, as $\beta_m=1$).}
+  \label{tab:perf}
+  \footnotesize\setlength{\tabcolsep}{4pt}
+  \input{tables/tab_perf.tex}
+\end{table}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Ranking of the five portfolios under each measure (1 = best).}
+  \label{tab:ranks}
+  \small
+  \input{tables/tab_ranks.tex}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.75\linewidth]{fig_sml}
+  \caption{Mean monthly excess return against beta. The dashed line is the CAPM prediction
+           $\bar Z=\beta\,\bar Z_m$; the vertical distance of a portfolio to the line is approximately its Jensen alpha.}
+  \label{fig:sml}
+\end{figure}
+
+\FloatBarrier
+\begin{discussion}{Group discussion 1: Do the measures agree, and did Portfolio 5 outperform?}
+\todo{2--3 sentences. Same first-ranked portfolio under all four measures? Portfolio 5: monthly Sharpe ratio \SRfive{}
+(relative to cash) vs.\ Jensen alpha \alphafive{} (relative to its CAPM benchmark). Same answer to the investor, and why?}
+\end{discussion}
+
+\subsection{Likelihood-ratio test of the Sharpe--Lintner CAPM (Exercise 2)}
+\todo{2--3 sentences: $LR=\LR$ against a 5\% critical value of \crit{} ($p=\pLR$, Table~\ref{tab:lr});
+conclusion about $H_0$: all five alphas are zero.}
+
+\begin{table}[!htbp]
+  \centering
+  \begin{minipage}[t]{0.48\linewidth}\centering
+    \captionof{table}{LR test of $H_0$: $\alpha_1=\dots=\alpha_5=0$.}
+    \label{tab:lr}
+    \footnotesize\input{tables/tab_lr.tex}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\linewidth}\centering
+    \captionof{table}{ML estimates of the system.}
+    \label{tab:ml}
+    \footnotesize\setlength{\tabcolsep}{4pt}\input{tables/tab_ml.tex}
+  \end{minipage}
+\end{table}
+
+\begin{discussion}{Group discussion 2: Has Portfolio \bestport{} shown a positive true alpha?}
+\todo{2--3 sentences. Largest estimated alpha: Portfolio \bestport, $\hat\alpha=\alphabest$ per month ($t=\tbest$).
+Joint test: $LR=\LR$, $p=\pLR$. What would you keep or change in the classmate's claim, and what does the joint test
+say about this particular portfolio?}
+\end{discussion}
+
+% ==================================================================
+\section*{Record of group discussion}
+% ==================================================================
+\todo{2--3 sentences for the whole lab: an interpretation you considered, the entry in the results someone checked,
+what the group concluded.}
+
+% ==================================================================
+\section*{Use of AI}
+% ==================================================================
+\todo{If required: what AI helped with and how you checked it.}
+
+\end{document}

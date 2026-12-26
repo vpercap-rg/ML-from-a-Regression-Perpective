@@ -1,0 +1,4 @@
+factor,regime,sr_calm,sr_crisis,delta,se_hac,ci_lo,ci_hi,p_boot,se_iid,ci_iid_lo,ci_iid_hi,p_iid,block_crisis,block_calm,n_crisis,n_calm,se_crisis,se_calm
+Market (Mkt-RF),episodes,0.7887,-0.7647,-1.5534,0.3738,-2.1680,-0.9388,0.0000,0.4267,-2.3897,-0.7170,0.0003,62,264,1533,14407,0.3465,0.1402
+Value (HML),episodes,0.3911,0.5673,0.1763,0.4321,-0.7777,1.1303,0.7240,0.4266,-0.6598,1.0124,0.6794,79,349,1533,14407,0.4040,0.1534
+Momentum (Mom),episodes,0.7349,0.1495,-0.5853,0.4805,-1.5288,0.3581,0.2330,0.4265,-1.4213,0.2506,0.1699,73,323,1533,14407,0.4513,0.1649

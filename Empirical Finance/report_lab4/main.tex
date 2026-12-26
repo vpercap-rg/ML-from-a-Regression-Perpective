@@ -1,0 +1,175 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+% Computer Lab 4 -- Empirical Finance: Principal components
+% Tables and figures come from the EXPORT cell of Computer Lab 4.ipynb
+% (writes report_lab4/tables/*.tex and report_lab4/figures/*.pdf).
+% ------------------------------------------------------------------
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage[section]{placeins}
+
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+\input{tables/values.tex}   % key numbers as macros: \varA, \shareA, \cumC, ...
+
+\newtcolorbox{discussion}[1]{colback=blue!3,colframe=blue!45!black,boxrule=0.5pt,
+  arc=2pt,fonttitle=\bfseries,title={#1}}
+\newcommand{\todo}[1]{\textcolor{red}{[\,TODO: #1\,]}}
+
+\title{Computer Lab 4: Principal Components of the Swedish Yield Curve}
+\author{Tor Holm, Carl J\"ornell, Vicente P\'erez, Olof Blomstedt Larsson, Edvin \AA strand}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+% ==================================================================
+\section{Purpose and theory}
+% ==================================================================
+Yields of different maturities move closely together (Figure~\ref{fig:yields}), so their joint behaviour can be
+summarized by a few common factors. Principal component analysis finds these factors as linear combinations of the
+yields with maximal variance, each orthogonal to the previous ones. In the term-structure literature the first three
+components are usually interpreted as the level, slope and curvature of the yield curve. We also compare the first two
+components with Swedish inflation to see how these yield-curve factors moved during the 2008--2009 crisis.
+
+With $V$ the covariance matrix of the yields and $R_t$ the vector of yields in month $t$, the first three principal
+components solve
+\begin{align*}
+  x_1 &= \arg\max_x\, x'Vx \ \text{ s.t. } x'x=1, \\
+  x_2 &= \arg\max_x\, x'Vx \ \text{ s.t. } x'x=1,\ x_1'x=0, \\
+  x_3 &= \arg\max_x\, x'Vx \ \text{ s.t. } x'x=1,\ x_1'x=0,\ x_2'x=0,
+\end{align*}
+and $PC_{k,t}=x_k'R_t$. The maximized variance $x_k'Vx_k$ equals the $k$-th largest eigenvalue of $V$.
+
+% ==================================================================
+\section{Data and estimation approach}
+% ==================================================================
+Monthly Swedish government yields with maturities of 1, 2, 5, 7 and 10 years and the inflation rate, January 2004
+to December 2013 ($T=\T$, Figure~\ref{fig:yields}). In Python (\texttt{Computer Lab 4.ipynb}) we compute $V$ with
+\texttt{numpy.cov} and maximize $x'Vx$ numerically (\texttt{scipy.optimize.minimize}, SLSQP) under the equality
+constraints above, starting from $x=(0.2,\dots,0.2)$. We check the results against the eigenvalues of $V$ and, as
+suggested in the lab, by regressing each yield on the three component scores: the coefficients equal the weights.
+
+One data feature should be noted: the 1-year yield repeats the previous month's value in 42 of the 120 months and is
+fixed at 2.324\% from April 2011 to December 2013, which suggests a stale series. We use the data as given, but this
+affects the short end of the curve after 2011.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig_yields}
+  \caption{Swedish government yields by maturity, 2004--2013 (light = short, dark = long).}
+  \label{fig:yields}
+\end{figure}
+
+% ==================================================================
+\section{Results}
+% ==================================================================
+
+\subsection{Exercise 1: the first three principal components}
+PC1 has a maximized variance of \varA, which is \shareA{} of the total variance of \totvar; PC2 and PC3 add
+\shareB{} and \shareC, so the first three components together explain \cumC{} of the variation in the five yields
+(Table~\ref{tab:pcvar}). The maximized variances equal the three largest eigenvalues of $V$, which confirms the
+numerical solution.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Maximized variances of the three principal components, the eigenvalues of $V$ (check) and their share of
+           the total variance $\operatorname{tr}(V)=\totvar$.}
+  \label{tab:pcvar}
+  \small
+  \input{tables/tab_pcvar.tex}
+\end{table}
+
+\FloatBarrier
+\begin{discussion}{Group discussion 1}
+The three maximized variances are \varA, \varB{} and \varC, so PC1 captures by far the most variation in yields
+(\shareA). PC2 is obtained under the extra constraint $x_1'x=0$; without it the maximization would simply return $x_1$
+again, since $x_1$ is by construction the direction of maximal variance. The constraint forces PC2 to capture the largest
+remaining variation in a direction orthogonal to PC1, which is why it describes a different pattern with a much smaller
+variance.
+\end{discussion}
+
+\subsection{Exercise 2: the weight vectors}
+All weights in $x_1$ are positive and of similar size (0.35--0.54), $x_2$ changes sign between the 2- and 5-year
+maturities, and $x_3$ is dominated by a large negative weight on the 2-year yield (Table~\ref{tab:weights},
+Figure~\ref{fig:weights}). As a check, regressing each yield on the three component scores gives coefficients equal to
+these weights.
+
+\begin{table}[!htbp]
+  \centering
+  \begin{minipage}[c]{0.44\linewidth}\centering
+    \captionof{table}{Weight vectors (loadings).}
+    \label{tab:weights}
+    \footnotesize\setlength{\tabcolsep}{4pt}\input{tables/tab_weights.tex}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.54\linewidth}\centering
+    \includegraphics[width=\linewidth]{fig_weights}
+    \captionof{figure}{Weights $x_1$, $x_2$, $x_3$ across maturities.}
+    \label{fig:weights}
+  \end{minipage}
+\end{table}
+
+\FloatBarrier
+\begin{discussion}{Group discussion 2}
+PC1: all five weights are positive, so a rise in PC1 moves all yields in the same direction and shifts the
+\emph{level} of the curve. PC2: the 1-year weight is positive (0.84) and the 10-year weight negative ($-0.36$), so a
+rise in PC2 raises short yields and lowers long ones, flattening the curve; PC2 captures the \emph{slope}. PC3: the
+2-year yield ($-0.76$) moves against its neighbours at 1 and 5--10 years, which bends the curve and captures
+\emph{curvature}, although the kink sits near the short end, possibly influenced by the stale 1-year series.
+\end{discussion}
+
+\subsection{Exercise 3: PC1, PC2 and inflation}
+Over the whole sample PC1 follows the broad movements of inflation: both rise until 2008, fall sharply in late
+2008 and recover in 2010--2011 (Figure~\ref{fig:pc1}). PC2 is less closely related to inflation: it falls during the
+crisis and jumps in 2011, partly because of the stale 1-year series, and stays high afterwards (Figure~\ref{fig:pc2}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig_pc1}
+  \caption{PC1 score (top) and inflation (bottom). Shaded: September--December 2008 and March--June 2009.}
+  \label{fig:pc1}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig_pc2}
+  \caption{PC2 score (top) and inflation (bottom). Shaded: September--December 2008 and March--June 2009.}
+  \label{fig:pc2}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{First and last month of the two discussion periods and the change over each period.}
+  \label{tab:periods}
+  \small
+  \input{tables/tab_periods.tex}
+\end{table}
+
+\FloatBarrier
+\begin{discussion}{Group discussion 3}
+From September to December 2008, inflation fell (4.37\% to 0.90\%), PC1 fell (8.85 to 4.71) and PC2 fell
+(0.84 to $-0.55$). From March to June 2009, inflation fell again (0.24\% to $-0.75$\%), but PC1 rose (4.04 to 5.01)
+while PC2 fell ($-1.76$ to $-2.21$; Table~\ref{tab:periods}). By Exercise 2, the level of yields fell in the first period
+and rose in the second, whereas the falling PC2 means the curve steepened in both periods, as short yields fell relative
+to long yields (1-year $-2.72$ vs.\ 10-year $-1.24$ percentage points in 2008; $+0.12$ vs.\ $+0.68$ in 2009).
+\end{discussion}
+
+% ==================================================================
+\section*{Group discussion record}
+% ==================================================================
+% DRAFT: adapt to what actually happened in your group's discussion.
+One member first read the falling PC2 in both periods as a flattening of the yield curve, since PC2 measures the slope.
+Another member checked the weights in Table~\ref{tab:weights} and the 1- and 10-year yields in Table~\ref{tab:periods}:
+because $x_2$ is positive at the short end, a falling PC2 means short yields fell relative to long ones, and the yields
+confirm that the curve steepened. We concluded that the direction of a component must be read from its weights, not
+from its label.
+
+\end{document}
